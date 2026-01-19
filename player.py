@@ -1,4 +1,6 @@
 from settings import *
+from laser import Laser
+
 class Player:
     def __init__(self, texture : Texture):
         # load player data
@@ -11,47 +13,40 @@ class Player:
         # Rect where to place the texture from srcRect(width and height to resize the original texture)
         self.rectDest = Rectangle(self.pos.x, self.pos.y, self.texture.width/3, self.texture.height/3)
 
-        self.origin = Vector2( self.texture.width / 6, self.texture.height / 6) #origin center
+        self.origin = Vector2( self.texture.width / 6, self.texture.height / 6 + PLAYER_WEAPON_OFFSET_Y) #origin center
         self.dir = Vector2(1, 0)
         self.rotation = 0
 
 
-    def border_collide(self, axis):
+    #check the player is going off screen
+    def border_collide(self,):
         #vertical collision
-        if axis == 'vertical':
-            if self.pos.x <= WINDOW_BORDER_TOP:
-                self.pos.x = WINDOW_BORDER_TOP
-            elif self.pos.x >= WINDOW_WIDTH - self.rectDest.width / 3 - WINDOW_BORDER_BOTTOM:
-                self.pos.x = WINDOW_WIDTH - self.rectDest.width / 3 -WINDOW_BORDER_BOTTOM
+        if self.pos.x <= WINDOW_BORDER_TOP:
+            self.pos.x = WINDOW_BORDER_TOP
+        elif self.pos.x >= WINDOW_WIDTH - self.rectDest.width / 3 - WINDOW_BORDER_BOTTOM:
+            self.pos.x = WINDOW_WIDTH - self.rectDest.width / 3 -WINDOW_BORDER_BOTTOM
 
         #horizontal collision
-        if axis == 'horizontal':
-            if self.pos.y <= WINDOW_BORDER_TOP:
-                self.pos.y = WINDOW_BORDER_TOP
-            elif self.pos.y >= WINDOW_HEIGHT - self.rectDest.height / 3 - WINDOW_BORDER_BOTTOM:
-                self.pos.y = WINDOW_HEIGHT - self.rectDest.height / 3 - WINDOW_BORDER_BOTTOM
+        if self.pos.y <= WINDOW_BORDER_TOP:
+            self.pos.y = WINDOW_BORDER_TOP
+        elif self.pos.y >= WINDOW_HEIGHT - self.rectDest.height / 3 - WINDOW_BORDER_BOTTOM:
+            self.pos.y = WINDOW_HEIGHT - self.rectDest.height / 3 - WINDOW_BORDER_BOTTOM
 
-
-
+    # player motion
     def move(self, dt):
-        #moving in the front
+        #moving forward
         if is_key_down(KEY_UP):
             self.pos.x += self.dir.x * PLAYER_SPEED * dt
-            self.border_collide('vertical')
-
-
             self.pos.y += self.dir.y * PLAYER_SPEED * dt
-            self.border_collide('horizontal')
 
 
         #moving backward
         elif is_key_down(KEY_DOWN):
             self.pos.x -= self.dir.x * PLAYER_SPEED * dt
-            self.border_collide('vertical')
-
             self.pos.y -= self.dir.y * PLAYER_SPEED * dt
-            self.border_collide('horizontal')
 
+        self.border_collide()
+    
          #rotate to the left
         if is_key_down(KEY_LEFT):
             self.rotation -= ROTATION_SPEED * dt
@@ -69,6 +64,14 @@ class Player:
         self.rectDest.x, self.rectDest.y = self.pos.x, self.pos.y
 
 
+    def shoot(self):
+        offset = self.texture.width/6
+        laser_position = Vector2(self.pos.x + self.dir.x * offset, 
+            (self.pos.y + self.dir.y * offset))
+        laser = Laser(laser_position, self.dir, self.rotation)
+        return laser
+
+
     def draw(self):
-        # draw the player
+        #draw_texteure_pro allow us to resizea sprite and define origin for rotation
         draw_texture_pro(self.texture, self.rectSrc, self.rectDest, self.origin, self.rotation, WHITE)
