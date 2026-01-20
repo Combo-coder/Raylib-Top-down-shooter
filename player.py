@@ -64,6 +64,9 @@ class Player:
         self.rectDest.x, self.rectDest.y = self.pos.x, self.pos.y
 
 
+    def get_position(self):
+        return self.pos
+
     def shoot(self):
         offset = self.texture.width/6
         laser_position = Vector2(self.pos.x + self.dir.x * offset, 
@@ -73,5 +76,8 @@ class Player:
 
 
     def draw(self):
-        #draw_texteure_pro allow us to resizea sprite and define origin for rotation
+        #draw_texteure_pro allow us to resize a sprite and define origin for rotation
         draw_texture_pro(self.texture, self.rectSrc, self.rectDest, self.origin, self.rotation, WHITE)
+        
+        # collision box
+        # draw_rectangle(int(self.pos.x) - self.texture.width // 6, int(self.pos.y) - self.texture.height // 6, self.texture.width // 3, self.texture.height//3, WHITE)

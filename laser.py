@@ -13,13 +13,11 @@ class Laser:
         self.pos.y += self.dir.y * LASER_SPEED * dt
 
 
-    def remove_form_screen():
-        del self
-
     #laser draw method
     def draw(self, texture):
 
         #draw_texture_pro allow us to resize a sprite and define origin for rotation
+        # draw_rectangle(int(self.pos.x - texture.width // 2), int(self.pos.y - texture.height // 2), texture.width, texture.height, RED),
         draw_texture_pro(texture, Rectangle(0, 0, texture.width, texture.height),
                          Rectangle(self.pos.x, self.pos.y, texture.width, texture.height),
                          Vector2(texture.width / 2, texture.height / 2),

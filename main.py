@@ -9,7 +9,7 @@ game = Game()
 
 
 while not window_should_close():
-    
+
     # game update part
     deltatime = get_frame_time()
     game.run(deltatime)

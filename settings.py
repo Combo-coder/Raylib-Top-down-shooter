@@ -15,6 +15,11 @@ ROTATION_SPEED = 200
 PLAYER_SPEED = 350
 PLAYER_WEAPON_OFFSET_Y = 18 # weapon is not centered on the player's sprite
 
+# Enemy Constants
+ENEMY_SPEED = 85
+MIN_DISTANCE = 1.1 # distance between enemies
+DISTANCE_FROM_PLAYER = 5
+
 # lazer data
 LASER_SPEED = 500
 FIRE_SPACE = 20
@@ -30,3 +35,8 @@ def find_dir(rotation_deg):
     dir_y = math.sin(rotation_rad)
 
     return Vector2(dir_x, dir_y)
+
+#calculate the rotation from the direction between player and the enemy
+def enemy_rotation_to_player(direction):
+    rad_rotation_angle = math.atan2(direction.y, direction.x)
+    return math.degrees(rad_rotation_angle)
