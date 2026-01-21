@@ -76,8 +76,9 @@ class Player:
 
 
     def draw(self):
+        # collision box
+        #draw_rectangle(int(self.pos.x) - self.texture.width // 6, int(self.pos.y) - self.texture.height // 6, self.texture.width // 5, self.texture.height//5, ORANGE)
+        
         #draw_texteure_pro allow us to resize a sprite and define origin for rotation
         draw_texture_pro(self.texture, self.rectSrc, self.rectDest, self.origin, self.rotation, WHITE)
         
-        # collision box
-        # draw_rectangle(int(self.pos.x) - self.texture.width // 6, int(self.pos.y) - self.texture.height // 6, self.texture.width // 3, self.texture.height//3, WHITE)

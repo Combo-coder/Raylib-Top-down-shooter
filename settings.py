@@ -2,12 +2,14 @@
 from raylib import *
 from pyray import *
 import math
+import random
 
 # window
 WINDOW_WIDTH = 900
 WINDOW_HEIGHT = 450
 WINDOW_BORDER_TOP = 50
 WINDOW_BORDER_BOTTOM = 15
+
 
 
 # player constants
@@ -19,6 +21,10 @@ PLAYER_WEAPON_OFFSET_Y = 18 # weapon is not centered on the player's sprite
 ENEMY_SPEED = 85
 MIN_DISTANCE = 1.1 # distance between enemies
 DISTANCE_FROM_PLAYER = 5
+ENEMY_WAVE_TIMER = 5
+ENEMIES_PER_WAVE = 4
+SPAWN_MARGIN = 500 # off screen max range position where enemies appear
+MAX_LEVEL = 10
 
 # lazer data
 LASER_SPEED = 500

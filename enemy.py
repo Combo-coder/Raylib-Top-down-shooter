@@ -61,5 +61,5 @@ class Enemy:
     #draw enemy texture
     def draw(self):
         # draw_rectangle(int(self.rectDest.x) - int(self.rectDest.width/3), int(self.rectDest.y) - int(self.rectDest.height/3), 
-                            #   int(self.rectDest.width/1.7), int(self.rectDest.height/1.7), YELLOW)
+        #                      int(self.rectDest.width/1.7), int(self.rectDest.height/1.7), YELLOW)
         draw_texture_pro(self.texture, self.rectSrc, self.rectDest, self.origin, self.rotation, WHITE)
