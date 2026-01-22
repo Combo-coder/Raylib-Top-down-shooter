@@ -6,6 +6,8 @@ class Player:
         # load player data
         self.texture = texture
         self.pos = Vector2(WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2) # center of screen
+        self.health = 100
+        self.is_dead = False
 
         # part of the texture to draw(entire texture here)
         self.rectSrc = Rectangle(0, 0, self.texture.width, self.texture.height)
@@ -63,9 +65,20 @@ class Player:
         #update the destRect to match the player pos
         self.rectDest.x, self.rectDest.y = self.pos.x, self.pos.y
 
-
+    #get the player pos for enemies
     def get_position(self):
         return self.pos
+
+    # get damage from enemies
+    def get_damage(self, damage):
+        if self.health - damage <= 0:
+            self.health = 0
+            self.is_dead = True
+        else:
+            self.health -= damage
+            self.is_dead = False
+
+        return self.health
 
     def shoot(self):
         offset = self.texture.width/6

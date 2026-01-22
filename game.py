@@ -2,12 +2,19 @@ from os.path import join
 from settings import *
 from player import Player
 from enemy import Enemy
+from animations import Animation
+from explosion import Explosion
 
 #Gameplay
 class Game:
     def __init__(self):
-        # background
-        self.background = load_texture(join("assets", "background", "backgrounddetailed1.png"))
+        # random background from assets
+        random_background = random.randint(1, 3)
+        self.background = load_texture(join("assets", "background", f"backgrounddetailed{random_background}.png"))
+        
+        #animation
+        self.anim = Animation()
+        self.anim.load_texture_assets()
         
         #player
         self.player_texture = load_texture(join("assets", "shotgun", "idle", "survivor-idle_shotgun_0.png"))
@@ -18,8 +25,10 @@ class Game:
         self.lasers = []
 
         #enemy
-        self.enemy_texture = load_texture((join("assets", "tds_zombie", "move", "skeleton-move_0.png")))
         self.enemies = []
+
+        #explosion
+        self.explosions = []
 
         #game system
         self.current_level = 0
@@ -28,7 +37,6 @@ class Game:
         self.is_all_enemies_dead = True
         self.timer_running = True
         
-
 
     #Game logic
     def run(self, dt):
@@ -52,29 +60,21 @@ class Game:
             enemy.move_to(self.player.get_position(), dt)
             enemy.on_collision_enter(self.enemies)
             
-            #collision between anemy and player
-            if check_collision_recs(Rectangle(self.player.pos.x - self.player_texture.width // 6, self.player.pos.y - self.player_texture.height // 6, self.player_texture.width / 5, self.player_texture.height / 5),
-                                            Rectangle(int(enemy.rectDest.x) - int(enemy.rectDest.width/2), int(enemy.rectDest.y) - int(enemy.rectDest.height/2), 
-                                                        int(enemy.rectDest.width/1.5), int(enemy.rectDest.height/1.5))):
-                enemy.destroy()
+            #collisions
+            self.check_collisions(enemy)
 
-            # collision between enemy and laser
-            for laser in self.lasers:
-                if check_collision_recs(Rectangle(laser.pos.x - self.laser_texture.width // 2, laser.pos.y - self.laser_texture.height // 2, self.laser_texture.width, self.laser_texture.height),
-                                            Rectangle(int(enemy.rectDest.x) - int(enemy.rectDest.width/3), int(enemy.rectDest.y) - int(enemy.rectDest.height/3), 
-                                                        int(enemy.rectDest.width/1.7), int(enemy.rectDest.height/1.7))):
-                    self.enemies.remove(enemy)
-                    self.lasers.remove(laser)
+        # run explo anim and delete it after it's over
+        for explosion in self.explosions:
+            explosion.animation(dt)
+            if explosion.is_over:
+                self.explosions.remove(explosion)
 
-        # check if they're all dead
-        if (len(self.enemies)) <= 0:
-            self.is_all_enemies_dead = True
-        else:
-            self.is_all_enemies_dead = False
         
-
+        # after all updates
+        self.is_all_dead()
         self.wave_system()
         
+
     #wave system and countdown
     def wave_system(self):
         if self.is_all_enemies_dead :
@@ -123,14 +123,51 @@ class Game:
 
         return Vector2(x, y)
 
+    # spawn enemies based on the level
     def create_enemies(self):
         for i in range(int(self.current_level) * ENEMIES_PER_WAVE):
             spawn_position = self.get_spawn_position()
-            enemy_instance = Enemy(self.enemy_texture, spawn_position)
+            enemy_instance = Enemy(self.anim.enemy_anim, spawn_position)
             self.enemies.append(enemy_instance) 
 
         else:
             pass      
+
+    def is_all_dead(self):
+        # check if they're all dead
+        if (len(self.enemies)) <= 0:
+            self.is_all_enemies_dead = True
+        else:
+            self.is_all_enemies_dead = False
+
+    #game collisions
+    def check_collisions(self, enemy):
+
+        #collision between anemy and player
+        if check_collision_recs(Rectangle(self.player.pos.x - self.player_texture.width // 6, self.player.pos.y - self.player_texture.height // 6, self.player_texture.width / 5, self.player_texture.height / 5),
+                                            Rectangle(int(enemy.rectDest.x) - int(enemy.rectDest.width/2), int(enemy.rectDest.y) - int(enemy.rectDest.height/2), 
+                                                        int(enemy.rectDest.width/1.5), int(enemy.rectDest.height/1.5))):
+            self.player.get_damage(enemy.inflict_damage())
+            if enemy in self.enemies:
+                # create explosion
+                self.explosions.append(Explosion(self.anim.explosion_anim, Vector2(enemy.rectDest.x + enemy.dir.x * 2, 
+                                                                                   enemy.rectDest.y + enemy.dir.y * 2)))
+                self.enemies.remove(enemy)
+            
+
+            # collision between enemy and laser
+        for laser in self.lasers:
+            if check_collision_recs(Rectangle(laser.pos.x - self.laser_texture.width // 2, laser.pos.y - self.laser_texture.height // 2, self.laser_texture.width, self.laser_texture.height),
+                                            Rectangle(int(enemy.rectDest.x) - int(enemy.rectDest.width/3), int(enemy.rectDest.y) - int(enemy.rectDest.height/3), 
+                                                        int(enemy.rectDest.width/1.7), int(enemy.rectDest.height/1.7))):
+                if enemy in self.enemies:
+                    #create explosion
+                    self.explosions.append(Explosion(self.anim.explosion_anim, 
+                                                     Vector2(enemy.rectDest.x + enemy.dir.x * 2, 
+                                                                enemy.rectDest.y + enemy.dir.y * 2)))
+                    self.enemies.remove(enemy)
+                self.lasers.remove(laser)
+
 
     # Game renderer
     def draw(self):
@@ -138,20 +175,46 @@ class Game:
         draw_texture(self.background, 0, 0, WHITE)
         draw_texture(self.background, self.background.width, 0, WHITE)
 
-        self.player.draw()
+        
+        # player is not dead
+        if not self.player.is_dead:
+            self.player.draw()
 
-        #enemy
-        for enemy in self.enemies:
-            enemy.draw()
 
-        #laser
-        for laser in self.lasers:
-            laser.draw(self.laser_texture)
+            for explosion in self.explosions:
+                explosion.draw()
+            #enemy
+            for enemy in self.enemies:
+                enemy.draw()
 
-        #countdown
-        if get_time() - self.current_time <= self.timer:
-            draw_text(f"Get Ready: {int(self.timer - (get_time() - self.current_time))}", 250, 250, 50, WHITE)
+            #laser
+            for laser in self.lasers:
+                laser.draw(self.laser_texture)
 
-        #game info
-        draw_text(f'Level: {self.current_level}', 50, 50, 25, SKYBLUE)
-        draw_text(f'Enemies Remaining: {len(self.enemies)}', 50, 80, 25, SKYBLUE)
+            #countdown
+            if get_time() - self.current_time <= self.timer:
+                draw_text(f"Get Ready: {int(self.timer - (get_time() - self.current_time))}", 300, 200, 50, WHITE)
+
+            #game info
+            draw_text(f'Level: {self.current_level}', 50, 15, 25, SKYBLUE)
+            draw_text(f'Enemies Remaining: {len(self.enemies)}', 50, 45, 25, RED)
+
+            #player health info
+            draw_text(f'Health: ', 600, 12, 25, GREEN)
+            
+            #player health color
+            health_color = GREEN
+            if  20 < self.player.health <= 50:
+                health_color = YELLOW
+            elif self.player.health <= 20:
+                health_color = RED
+            draw_text(f'{self.player.health}%', 730, 40, 25, GREEN)
+            draw_rectangle(698, 18, 105, 15, (45, 0, 0, 225))
+            draw_rectangle(700, 20, self.player.health, 10, health_color)
+
+        #is game over ?
+        else:
+            draw_text(f"You DIED", 300, 150, 50, RED)
+            draw_text(f"Level reached: {self.current_level}", 300, 200, 50, WHITE)
+
+
