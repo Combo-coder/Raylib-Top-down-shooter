@@ -265,11 +265,14 @@ class Game:
             draw_texture(self.background, 0, 0, WHITE)
             draw_texture(self.background, self.background.width, 0, WHITE)
 
+            #explosion
+            for explosion in self.explosions:
+                explosion.draw()
+
+            #player
             self.player.draw()
 
 
-            for explosion in self.explosions:
-                explosion.draw()
             #enemy
             for enemy in self.enemies:
                 enemy.draw()
