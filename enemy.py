@@ -6,7 +6,7 @@ class Enemy:
 
         #anim data
         self.frame_time = 0
-        self.img_duration = 0.1
+        self.img_duration = 0.05
         self.img_index = 0
 
         #get all textures for animation 

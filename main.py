@@ -3,6 +3,7 @@ from game import Game
 
 # initialize opengl window
 init_window(WINDOW_WIDTH, WINDOW_HEIGHT, "BOB THE SURVIVOR")
+init_audio_device()
 
 # Game instance
 game = Game()
@@ -20,5 +21,6 @@ while not window_should_close():
     game.draw()
     end_drawing()
 
-#unload opengl window
+#unload ressources
+close_audio_device()
 close_window()

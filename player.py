@@ -2,12 +2,25 @@ from settings import *
 from laser import Laser
 
 class Player:
-    def __init__(self, texture : Texture):
+    def __init__(self, animations):
         # load player data
-        self.texture = texture
         self.pos = Vector2(WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2) # center of screen
         self.health = 100
         self.is_dead = False
+        self.state = 'idle'
+
+        #anim data
+        self.frame_time = 0
+        self.img_duration = 0.005
+        self.img_index = 0
+
+        #get all animations (dict)
+        self.anim_textures = animations
+
+        #get the textures(anim) based on current player state (idle/move)
+        self.current_anim = self.anim_textures.get(self.state) 
+        self.texture = self.current_anim[0]
+
 
         # part of the texture to draw(entire texture here)
         self.rectSrc = Rectangle(0, 0, self.texture.width, self.texture.height)
@@ -40,13 +53,19 @@ class Player:
         if is_key_down(KEY_UP):
             self.pos.x += self.dir.x * PLAYER_SPEED * dt
             self.pos.y += self.dir.y * PLAYER_SPEED * dt
-
+            self.state = 'move'
 
         #moving backward
         elif is_key_down(KEY_DOWN):
             self.pos.x -= self.dir.x * PLAYER_SPEED * dt
             self.pos.y -= self.dir.y * PLAYER_SPEED * dt
+            self.state = 'move'
 
+        else:
+            self.state = 'idle'
+
+        self.current_anim = self.anim_textures.get(self.state)
+        self.run_anim(dt)
         self.border_collide()
     
          #rotate to the left
@@ -87,6 +106,20 @@ class Player:
         laser = Laser(laser_position, self.dir, self.rotation)
         return laser
 
+
+    def run_anim(self, dt):
+        """
+            each frame (img_index) has a duration (img_duration) before moving to the next img/frame
+                frame_time checks if this current frame( img_index ) has exceeded the frame duration
+        """
+        # each texture(frame) duration
+        self.frame_time += dt
+        if self.frame_time >= self.img_duration:
+            self.img_index += 1
+            self.frame_time = 0
+
+        #update texture before drawing
+        self.texture = self.current_anim[self.img_index % len(self.current_anim)]
 
     def draw(self):
         # collision box

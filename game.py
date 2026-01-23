@@ -8,9 +8,15 @@ from explosion import Explosion
 #Gameplay
 class Game:
     def __init__(self):
+        self.state = 'menu' 
+
+    def initialize_game_objects(self):
         # random background from assets
-        random_background = random.randint(1, 3)
-        self.background = load_texture(join("assets", "background", f"backgrounddetailed{random_background}.png"))
+        self.bg_load()
+
+        #game sounds and music
+        self.explosion_sound = load_sound(join("assets", "sound", "Explosion.wav"))
+        self.laser_sound = load_sound(join("assets", "sound", "Laser_Shoot.wav"))
         
         #animation
         self.anim = Animation()
@@ -18,7 +24,8 @@ class Game:
         
         #player
         self.player_texture = load_texture(join("assets", "shotgun", "idle", "survivor-idle_shotgun_0.png"))
-        self.player = Player(self.player_texture)
+        self.player = Player(self.anim.player_anim)
+        self.enemy_killed = 0
 
         #player attack laser
         self.laser_texture = load_texture(join("assets", "laser", "laserGreen.png"))
@@ -36,44 +43,90 @@ class Game:
         self.current_time = get_time()
         self.is_all_enemies_dead = True
         self.timer_running = True
+
+    def bg_load(self):
+        random_background = random.randint(1, 3)
+        self.background = load_texture(join("assets", "background", f"backgrounddetailed{random_background}.png"))
+
+    #game state: menu
+    def menu_update(self):
+        if is_key_pressed(KEY_ENTER):
+            self.initialize_game_objects()
+            self.state = 'game_start'
+
+        # # UI test (go to game over)
+        # if is_key_pressed(KEY_G):
+        #     self.initialize_game_objects()
+        #     self.state = 'game_over'
+
+    #game state: game over
+    def game_over_update(self):
+        if is_key_pressed(KEY_LEFT_CONTROL):
+            self.state = 'menu'
+
+        if is_key_pressed(KEY_R):
+            #restart the game
+            self.initialize_game_objects()
+            self.state = 'game_start'
         
+    #game state: game start
+    def game_update(self, dt):
+        # go to menu
+        if is_key_pressed(KEY_LEFT_CONTROL):
+            self.state = 'menu'
+
+        # game running
+        if not self.player.is_dead:
+            #player update
+            self.player.move(dt)
+
+            #laser update
+            if (is_key_pressed(KEY_SPACE)):
+                self.lasers.append(self.player.shoot())
+                play_sound(self.laser_sound)
+            for laser in self.lasers:
+                laser.move(dt)
+                # check if laser is off screen + max range after
+                if (laser.pos.x < -LASER_MAX_RANGE or 
+                    laser.pos.x > WINDOW_WIDTH + LASER_MAX_RANGE or 
+                    laser.pos.y < -LASER_MAX_RANGE or 
+                    laser.pos.y > WINDOW_HEIGHT + LASER_MAX_RANGE ):
+                    self.lasers.remove(laser)
+
+            #enemy update
+            for enemy in self.enemies:
+                enemy.move_to(self.player.get_position(), dt)
+                enemy.on_collision_enter(self.enemies)
+                
+                #collisions
+                self.check_collisions(enemy)
+
+            # run explo anim and delete it after it's over
+            for explosion in self.explosions:
+                explosion.animation(dt)
+                if explosion.is_over:
+                    stop_sound(self.explosion_sound)
+                    self.explosions.remove(explosion)
+
+            
+            # after all updates
+            self.is_all_dead()
+            self.wave_system()
+        else:
+            self.state = 'game_over'
+
 
     #Game logic
     def run(self, dt):
-        #player update
-        self.player.move(dt)
+        # all states
+        if self.state == 'menu':
+            self.menu_update()
 
-        #laser update
-        if (is_key_pressed(KEY_SPACE)):
-            self.lasers.append(self.player.shoot())
-        for laser in self.lasers:
-            laser.move(dt)
-            # check if laser is off screen + max range after
-            if (laser.pos.x < -LASER_MAX_RANGE or 
-                laser.pos.x > WINDOW_WIDTH + LASER_MAX_RANGE or 
-                laser.pos.y < -LASER_MAX_RANGE or 
-                laser.pos.y > WINDOW_HEIGHT + LASER_MAX_RANGE ):
-                self.lasers.remove(laser)
+        if self.state == 'game_start':
+            self.game_update(dt)
 
-        #enemy update
-        for enemy in self.enemies:
-            enemy.move_to(self.player.get_position(), dt)
-            enemy.on_collision_enter(self.enemies)
-            
-            #collisions
-            self.check_collisions(enemy)
-
-        # run explo anim and delete it after it's over
-        for explosion in self.explosions:
-            explosion.animation(dt)
-            if explosion.is_over:
-                self.explosions.remove(explosion)
-
-        
-        # after all updates
-        self.is_all_dead()
-        self.wave_system()
-        
+        if self.state == 'game_over':
+            self.game_over_update()
 
     #wave system and countdown
     def wave_system(self):
@@ -153,6 +206,7 @@ class Game:
                 self.explosions.append(Explosion(self.anim.explosion_anim, Vector2(enemy.rectDest.x + enemy.dir.x * 2, 
                                                                                    enemy.rectDest.y + enemy.dir.y * 2)))
                 self.enemies.remove(enemy)
+                play_sound(self.explosion_sound)
             
 
             # collision between enemy and laser
@@ -166,18 +220,51 @@ class Game:
                                                      Vector2(enemy.rectDest.x + enemy.dir.x * 2, 
                                                                 enemy.rectDest.y + enemy.dir.y * 2)))
                     self.enemies.remove(enemy)
+                    play_sound(self.explosion_sound)
+                    self.enemy_killed += 1
                 self.lasers.remove(laser)
 
+    #draw men info
+    def menu_info(self):
+        draw_text('Press ESC to exit', 750, 420, 15, COMMAND_COLOR)
+        draw_text('return to Menu: LEFT CTRL', 10, 420, 15, COMMAND_COLOR)
 
     # Game renderer
     def draw(self):
-        #background
-        draw_texture(self.background, 0, 0, WHITE)
-        draw_texture(self.background, self.background.width, 0, WHITE)
 
-        
-        # player is not dead
-        if not self.player.is_dead:
+        if self.state == 'menu':
+            #menu background
+            draw_rectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, MENU_BG_COLOR)
+
+            # menu text
+            draw_text(f"Bob the Survivor", 200, 50, 60, (RED))
+            draw_text(f"Commands:", 330, 150, 50, GREEN)
+            draw_text(f"up/down: Move forward/backward", 230, 200, 25, COMMAND_COLOR)
+            draw_text('left/right : Rotation', 320, 230, 25, COMMAND_COLOR)
+            draw_text('Space : Shoot', 360, 260, 25, ORANGE)
+            draw_text('Press ENTER to start', 50, 320, 70, START_COLOR)
+            self.menu_info()
+
+        # the game is over(player is dead)
+        if self.state == 'game_over':
+
+            #background
+            draw_texture(self.background, 0, 0, WHITE)
+            draw_texture(self.background, self.background.width, 0, WHITE)
+           
+            draw_text(f"You DIED !", 200, 80, 100, RED)
+            draw_text(f"Level reached: {self.current_level}", 250, 200, 50, COMMAND_COLOR)
+            draw_text(f"Enenmies defeated: {self.enemy_killed}", 300, 250, 30, YELLOW)
+            draw_text('press R to restart', 50, 320, 80, START_COLOR)
+            self.menu_info()
+
+        # the game starts
+        if self.state == 'game_start':
+            
+            #background
+            draw_texture(self.background, 0, 0, WHITE)
+            draw_texture(self.background, self.background.width, 0, WHITE)
+
             self.player.draw()
 
 
@@ -193,14 +280,16 @@ class Game:
 
             #countdown
             if get_time() - self.current_time <= self.timer:
-                draw_text(f"Get Ready: {int(self.timer - (get_time() - self.current_time))}", 300, 200, 50, WHITE)
+                draw_text(f"Get Ready: {int(self.timer - (get_time() - self.current_time))}", 300, 200, 50, COMMAND_COLOR)
 
             #game info
             draw_text(f'Level: {self.current_level}', 50, 15, 25, SKYBLUE)
             draw_text(f'Enemies Remaining: {len(self.enemies)}', 50, 45, 25, RED)
 
-            #player health info
-            draw_text(f'Health: ', 600, 12, 25, GREEN)
+
+            #menu/exit info
+            self.menu_info()
+
             
             #player health color
             health_color = GREEN
@@ -208,13 +297,12 @@ class Game:
                 health_color = YELLOW
             elif self.player.health <= 20:
                 health_color = RED
-            draw_text(f'{self.player.health}%', 730, 40, 25, GREEN)
+            
+            #health info
+            draw_text(f'Health: ', 600, 12, 25, GREEN)
+            draw_text(f'{self.player.health}%', 730, 40, 25, health_color)
             draw_rectangle(698, 18, 105, 15, (45, 0, 0, 225))
             draw_rectangle(700, 20, self.player.health, 10, health_color)
-
-        #is game over ?
-        else:
-            draw_text(f"You DIED", 300, 150, 50, RED)
-            draw_text(f"Level reached: {self.current_level}", 300, 200, 50, WHITE)
+       
 
 

@@ -11,14 +11,20 @@ WINDOW_HEIGHT = 450
 WINDOW_BORDER_TOP = 50
 WINDOW_BORDER_BOTTOM = 15
 
+#colors
+COMMAND_COLOR = (200, 200, 200, 255)
+START_COLOR = (50, 205, 50, 225)
+MENU_BG_COLOR = (20, 30, 50, 225)
+
 
 # player constants
 ROTATION_SPEED = 200
-PLAYER_SPEED = 350
+PLAYER_SPEED = 200
 PLAYER_WEAPON_OFFSET_Y = 18 # weapon is not centered on the player's sprite
 
+
 # Enemy Constants
-ENEMY_SPEED = random.randint(50, 90)
+ENEMY_SPEED = random.randint(70, 110)
 MIN_DISTANCE = 1.1 # distance between enemies
 DISTANCE_FROM_PLAYER = 5
 ENEMY_WAVE_TIMER = 5
@@ -27,15 +33,17 @@ SPAWN_MARGIN = 500 # off screen max range position where enemies appear
 MAX_LEVEL = 10
 ENEMY_DAMAGE = 15
 
+#animation texture number
+ENEMY_ANIM_NUMBER = 17
+EXPLOSION_ANIM_NUMBER = 10
+
+PLAYER_IDLE_ANIM = 20
+PLAYER_MOVE_ANIM = 20
+
 # lazer data
 LASER_SPEED = 500
 FIRE_SPACE = 20
 LASER_MAX_RANGE = 300 # 300px after going off screen
-
-
-#animations texture number
-ENEMY_ANIM_NUMBER = 17
-EXPLOSION_ANIM_NUMBER = 10
 
 
 # calculate the player direction from actual rotation (radian)
