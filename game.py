@@ -8,7 +8,11 @@ from explosion import Explosion
 #Gameplay
 class Game:
     def __init__(self):
+        
+        self.menu_music = load_music_stream(join("assets", "music", "FutureAmbient_4.wav"))
+        self.meun_bg_img = load_texture(join("assets", "shotgun", "idle", "survivor-idle_shotgun_0.png"))
         self.state = 'menu' 
+
 
     def initialize_game_objects(self):
         # random background from assets
@@ -17,6 +21,13 @@ class Game:
         #game sounds and music
         self.explosion_sound = load_sound(join("assets", "sound", "Explosion.wav"))
         self.laser_sound = load_sound(join("assets", "sound", "Laser_Shoot.wav"))
+
+       
+        self.game_over_music = load_music_stream(join("assets", "music", "HipHopNoir_1.wav"))
+        
+        selcted_game_music = random.choice(["8Bit_2.wav", "8Bit_3.wav", "DarkDnB_3.wav"])
+        self.game_music = load_music_stream(join("assets", "music", f"{selcted_game_music}"))
+
         
         #animation
         self.anim = Animation()
@@ -44,14 +55,20 @@ class Game:
         self.is_all_enemies_dead = True
         self.timer_running = True
 
+
     def bg_load(self):
         random_background = random.randint(1, 3)
         self.background = load_texture(join("assets", "background", f"backgrounddetailed{random_background}.png"))
 
     #game state: menu
     def menu_update(self):
+        if not is_music_stream_playing(self.menu_music):
+            play_music_stream(self.menu_music)
+        update_music_stream(self.menu_music)
+
         if is_key_pressed(KEY_ENTER):
             self.initialize_game_objects()
+            stop_music_stream(self.menu_music)
             self.state = 'game_start'
 
         # # UI test (go to game over)
@@ -61,18 +78,28 @@ class Game:
 
     #game state: game over
     def game_over_update(self):
+        if not is_music_stream_playing(self.game_over_music):
+            play_music_stream(self.game_over_music)
+        update_music_stream(self.game_over_music)
+
         if is_key_pressed(KEY_LEFT_CONTROL):
+            stop_music_stream(self.game_over_music)
             self.state = 'menu'
 
         if is_key_pressed(KEY_R):
             #restart the game
             self.initialize_game_objects()
+            stop_music_stream(self.game_over_music)
             self.state = 'game_start'
         
     #game state: game start
     def game_update(self, dt):
+        if not is_music_stream_playing(self.game_music):
+            play_music_stream(self.game_music)
+        update_music_stream(self.game_music)
         # go to menu
         if is_key_pressed(KEY_LEFT_CONTROL):
+            stop_music_stream(self.game_music)
             self.state = 'menu'
 
         # game running
@@ -113,8 +140,8 @@ class Game:
             self.is_all_dead()
             self.wave_system()
         else:
+            stop_music_stream(self.game_music)
             self.state = 'game_over'
-
 
     #Game logic
     def run(self, dt):
@@ -133,6 +160,10 @@ class Game:
         if self.is_all_enemies_dead :
             if self.timer_running:
                 self.current_time = get_time() # get the time to start the timer (only once)
+                
+                #player can only heal himself between waves
+                self.player.can_heal = True 
+
                 self.timer_running = False # desable timer
                 
             else:
@@ -149,8 +180,13 @@ class Game:
                     # activate timer to wait for enemy list to be empty and get the current_time (only once)
                     self.timer_running = True 
                 else:
-                    pass
-
+                    #healing when all enemies died and timer is counting
+                    if self.player.can_heal:
+                        if is_key_pressed(KEY_H):
+                            self.player.heal(PLAYER_HEALING_POINT)
+                            self.player.can_heal = False
+                        else:
+                            pass
     # wave timer
     def spawn_timer(self):
        return get_time() - self.current_time
@@ -178,6 +214,7 @@ class Game:
 
     # spawn enemies based on the level
     def create_enemies(self):
+        self.player.can_heal = False
         for i in range(int(self.current_level) * ENEMIES_PER_WAVE):
             spawn_position = self.get_spawn_position()
             enemy_instance = Enemy(self.anim.enemy_anim, spawn_position)
@@ -185,6 +222,7 @@ class Game:
 
         else:
             pass      
+
 
     def is_all_dead(self):
         # check if they're all dead
@@ -235,13 +273,15 @@ class Game:
         if self.state == 'menu':
             #menu background
             draw_rectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, MENU_BG_COLOR)
+            draw_texture_ex(self.meun_bg_img, Vector2(870, 320), 180, 1, WHITE)
+            draw_texture_ex(self.meun_bg_img, Vector2(0, 30), 0, 1, WHITE)
 
             # menu text
             draw_text(f"Bob the Survivor", 200, 50, 60, (RED))
-            draw_text(f"Commands:", 330, 150, 50, GREEN)
-            draw_text(f"up/down: Move forward/backward", 230, 200, 25, COMMAND_COLOR)
-            draw_text('left/right : Rotation', 320, 230, 25, COMMAND_COLOR)
-            draw_text('Space : Shoot', 360, 260, 25, ORANGE)
+            draw_text(f"Commands:", 310, 150, 50, GREEN)
+            draw_text(f"up/down: Move forward/backward", 210, 200, 25, COMMAND_COLOR)
+            draw_text('left/right : Rotation', 300, 230, 25, COMMAND_COLOR)
+            draw_text('Space : Shoot', 340, 260, 25, ORANGE)
             draw_text('Press ENTER to start', 50, 320, 70, START_COLOR)
             self.menu_info()
 
@@ -272,7 +312,6 @@ class Game:
             #player
             self.player.draw()
 
-
             #enemy
             for enemy in self.enemies:
                 enemy.draw()
@@ -284,7 +323,9 @@ class Game:
             #countdown
             if get_time() - self.current_time <= self.timer:
                 draw_text(f"Get Ready: {int(self.timer - (get_time() - self.current_time))}", 300, 200, 50, COMMAND_COLOR)
-
+                # press H to heal
+                if self.player.can_heal and self.player.health <= PLAYER_MAX_HEALTH_FOR_HEALING:
+                    draw_text(f'Press H: get {PLAYER_HEALING_POINT}% life point', 250, 270,  35, ORANGE)
             #game info
             draw_text(f'Level: {self.current_level}', 50, 15, 25, SKYBLUE)
             draw_text(f'Enemies Remaining: {len(self.enemies)}', 50, 45, 25, RED)

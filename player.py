@@ -8,6 +8,8 @@ class Player:
         self.health = 100
         self.is_dead = False
         self.state = 'idle'
+        # allow player to heal himself
+        self.can_heal = False
 
         #anim data
         self.frame_time = 0
@@ -87,6 +89,14 @@ class Player:
     #get the player pos for enemies
     def get_position(self):
         return self.pos
+
+    #healing function
+    def heal(self, life_point):
+        # player can only heal if life <= PLAYER_MAX_HEALTH_FOR_HEALING
+        if self.health <= PLAYER_MAX_HEALTH_FOR_HEALING:
+            self.health += life_point
+        else:
+            self.can_heal = False
 
     # get damage from enemies
     def get_damage(self, damage):

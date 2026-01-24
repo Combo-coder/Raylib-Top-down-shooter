@@ -21,6 +21,8 @@ MENU_BG_COLOR = (20, 30, 50, 225)
 ROTATION_SPEED = 200
 PLAYER_SPEED = 200
 PLAYER_WEAPON_OFFSET_Y = 18 # weapon is not centered on the player's sprite
+PLAYER_HEALING_POINT = 5
+PLAYER_MAX_HEALTH_FOR_HEALING = 95
 
 
 # Enemy Constants
